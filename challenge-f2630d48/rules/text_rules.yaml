@@ -1,0 +1,84 @@
+# Thresholds for the label-text / bilingual-layout checks.
+#
+# Every value here is a *measurement threshold*, not a style preference. Change
+# one only when a case states a different requirement, and record the change in
+# result.json -> change_record. Unknown keys are ignored; a missing or
+# unparseable file degrades to the identical built-in defaults in
+# scripts/textlib.py:DEFAULT_RULES and says so in `rules_source`.
+#
+# Loaded with yaml.safe_load when PyYAML is present. When it is not, a flat
+# `key: value` fallback parser reads the scalars below -- which is why every
+# scalar sits at column 0 and only `joiners` is nested.
+
+# --- legibility -----------------------------------------------------------
+# Absolute floor on rendered glyph height, in canvas pixels. Below this, text
+# in a figure reproduced at journal column width stops being readable.
+min_font_px: 11.0
+# Relative floor: a label must also be at least this fraction of canvas height,
+# so the floor scales with a 4000 px poster as well as an 800 px thumbnail.
+min_font_frac_of_canvas_h: 0.012
+# A label box must sit at least this far inside the canvas edge.
+margin_px: 6.0
+
+# --- crowding and occlusion ----------------------------------------------
+# Permitted intersection between two label boxes, as a fraction of the smaller
+# box. Non-zero because declared boxes are hand-estimated and glyph boxes carry
+# side bearings; 2% of the smaller box is below the threshold of perception.
+max_label_overlap_frac: 0.02
+# Permitted intersection between a label box and a declared graphic keepout
+# (an arrow head, a data marker, a node boundary, an axis).
+max_keepout_overlap_frac: 0.02
+
+# --- font-size balance (task.md names 字号失衡 explicitly) -----------------
+# Within one declared `role` (all node labels, all axis labels, ...) the
+# largest font may not exceed the smallest by more than this factor.
+max_font_ratio_within_role: 1.6
+# Across the whole figure, title-to-smallest-caption. Advisory only.
+max_font_ratio_overall: 3.0
+
+# --- line breaking --------------------------------------------------------
+# Soft guidance used when suggesting where to wrap a long label. Han glyphs are
+# full width, so the character budget per line is roughly half the Latin one.
+max_chars_per_line_latin: 42
+max_chars_per_line_han: 18
+
+# --- non-target invariance ------------------------------------------------
+# Label boxes are dilated by this much before the outside-the-labels pixel
+# guard runs, to absorb antialiasing at the edit seam.
+edit_halo_px: 10.0
+# Per-channel level difference that counts as a changed pixel (0-255).
+outside_pixel_delta_level: 24
+# Fraction of outside-the-labels pixels that may exceed that level while the
+# result is still only disclosed (re-render drift) rather than rejected.
+outside_advisory_frac: 0.005
+# Peak per-channel difference, anywhere outside the labels, above which the
+# change is treated as a redrawn or displaced graphic element rather than
+# re-render noise -- and is therefore rejected however small its area.
+# Resampling and recompression of unchanged content stay well under this;
+# erasing a line and redrawing it elsewhere does not. Without this test a
+# moved arrow hides inside the area-based tolerance, which is a mistake this
+# package made and then fixed: see docs/failure_modes.md.
+outside_structural_delta_level: 64
+# Mean absolute difference over outside pixels that still counts as drift.
+outside_mean_abs_advisory: 2.0
+
+# --- our own bbox sanity estimate ----------------------------------------
+# Relative tolerance when comparing a declared box against a width measured
+# with a local font. Deliberately loose: the figure's own typeface is not ours.
+# Breaching it is disclosed, never treated as a failure.
+bbox_estimate_tolerance: 0.45
+
+# --- how a label's components may be joined into its final text -----------
+# The plan names one of these keys as `join`; the final text must equal the
+# components joined by exactly this string. Anything else means the model
+# retyped the label instead of assembling it from sourced fragments.
+joiners:
+  none: ""
+  newline: "\n"
+  space: " "
+  slash: " / "
+  paren: " ("
+  dash: " — "
+  cjk_colon: "："
+  colon: ": "
+  comma: ", "

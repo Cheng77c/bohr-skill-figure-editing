@@ -1,0 +1,59 @@
+# Thresholds and route configuration for local-figure-edit-guard.
+# Every value here is read by scripts/editlib.py:load_rules(). Override the file
+# with --rules <path>, or edit it in place; no script needs to be touched.
+# If this file is missing or unparseable the built-in defaults in load_rules()
+# apply, and the fallback is reported in brief.json.
+
+# --- geometry -------------------------------------------------------------
+# Pixels of surrounding figure included in the crop handed to the image model.
+# Rationale: the model needs the neighbouring background, grid and stroke
+# weights to match them. The margin is context only -- composite() still
+# writes back nothing outside the editable mask, so a wider margin cannot
+# leak a change. Widen it for a busy background, narrow it for a tight panel.
+context_margin_px: 48
+
+# Seam softening, applied strictly inside the editable mask (the mask is
+# blurred and then multiplied by itself, so alpha is exactly 0 outside it).
+# 0 disables feathering and gives a hard mask edge.
+feather_px: 2
+
+# --- invariant thresholds -------------------------------------------------
+# Below this fraction of the editable region changing, target_changed is
+# DISCLOSED, not failed: a thin-stroke recolour or a single marker swap can
+# legitimately move very few pixels. Exactly zero changed pixels is always a
+# failure, at any threshold.
+min_target_changed_frac: 0.02
+
+# Per-channel difference, 0..255, below which two pixels count as identical.
+# Keep this at 0: "unchanged" in this task means byte-identical, and a nonzero
+# tolerance would let a real drift through pixel_guard.
+pixel_tolerance: 0
+
+# An <image> element covering at least this fraction of an SVG canvas is
+# treated as a raster smuggled into a vector deliverable.
+svg_embedded_raster_area_frac: 0.5
+
+# --- budget ---------------------------------------------------------------
+# Stop regenerating after this many repair attempts and deliver the honest
+# partial. The reference budget is 64 model requests / 900 s per run.
+max_repair_rounds: 3
+
+# --- generative routes ----------------------------------------------------
+# Executables tried as `<cli> --image <crop> --prompt-file <prompt> --out <dest>`.
+# Empty by default on purpose: this package does not guess at binaries that may
+# not exist. Add the name your environment provides, or set $IMAGE_MODEL_CLI.
+cli_candidates: []
+
+# Environment variable NAMES only. genimage.py reports which of these are set,
+# as evidence of what the environment offers. It never reads, logs or stores a
+# value, and this package contains no credential of any kind.
+endpoint_env_vars:
+  - IMAGE_MODEL_ENDPOINT
+  - IMAGE_EDIT_ENDPOINT
+  - IMAGE_API_BASE
+key_env_vars:
+  - IMAGE_MODEL_API_KEY
+  - IMAGE_API_KEY
+model_env_vars:
+  - IMAGE_MODEL
+  - IMAGE_MODEL_NAME
